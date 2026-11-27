@@ -39,14 +39,14 @@ jobs:
       - name: Verify and package APK
         run: |
           mkdir -p output
-          cp app/build/outputs/apk/debug/app-debug.apk output/OSMANX-AUTO-AGENT-R6.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/OSMANX-AUTO-AGENT-R6.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/OSMANX-AUTO-AGENT-R6.apk
+          cp app/build/outputs/apk/debug/app-debug.apk output/OSMANX-AUTO-AGENT-R7.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose output/OSMANX-AUTO-AGENT-R7.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/OSMANX-AUTO-AGENT-R7.apk
           cd output
-          sha256sum OSMANX-AUTO-AGENT-R6.apk > SHA256SUMS.txt
+          sha256sum OSMANX-AUTO-AGENT-R7.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: OSMANX-Auto-Agent-R6-APK
+          name: OSMANX-Auto-Agent-R7-APK
           path: output/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

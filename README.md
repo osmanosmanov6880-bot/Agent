@@ -1,13 +1,2 @@
-# OSMANX AUTO AGENT — R3
-
-Android-менеджер существующих чатов ChatGPT. Русскоязычный интерфейс, агенты, индивидуальные задания, ярлыки, локальные напоминания и журнал результатов.
-
-## Сборка
-GitHub Actions → Build OSMANX Android APK → Artifacts → OSMANX-Auto-Agent-R3-APK. Распакуйте ZIP и установите APK. Debug-подпись предназначена для тестирования. Перед переустановкой экспортируйте локальные данные.
-
-Локальная сборка: JDK 17, Gradle 8.9, Android SDK 35, команда gradle :app:assembleDebug.
-
-## Использование
-Привяжите приватный URL чата вида https://chatgpt.com/c/… вручную или через «Поделиться» в браузере. Создайте задание и нажмите «Задание → открыть чат». Вставьте скопированное задание и отправьте самостоятельно. Уведомления требуют разрешения Android. Напоминания могут задерживаться из-за энергосбережения. Прогресс и завершение проекта подтверждает пользователь. Ссылки на чаты, задания и резервные копии храните приватно.
-
-Приложение не отправляет сообщения автоматически и не получает ответы ChatGPT. Таймер 10 минут напоминает о проверке результата, не запускает ИИ. Не требуются пароли, cookies, API-ключи или права доступности. APK и нативные функции требуют проверки на Android.
+# OSMANX AUTO AGENT R7
+Android manager for existing ChatGPT chats. Build with GitHub Actions or Gradle 8.9, JDK 17 and Android SDK 35. Test APK, not a production-signed release. Export local data before replacing an APK signed with another debug key. The app manages local agents, reminders, user-confirmed stages, results and chat links. It does not automatically send messages or read ChatGPT history. Seven default profiles, six home slots, categories and Memory view. Native Android installation and notification behavior require device testing.
