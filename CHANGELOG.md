@@ -1,3 +1,11 @@
+# R9 / 1.7 — Link-free ChatGPT handoff
+- Existing private conversation links remain optional and validated; no-link launch opens the official ChatGPT home page.
+- Copy saved task or continuation and open ChatGPT using the device's normal external browser/app session.
+- Add a cloud schedule setup instruction and official schedule-management link; user sends/approves the instruction in ChatGPT. OSMANX neither authenticates directly nor sends messages autonomously nor reads scheduled task status.
+- Only two exact official navigation targets added to the native URL whitelist; private conversation path validation retained. No credential capture, new permissions, or background network access.
+- Full stored task collapsible, local state unchanged, R7 visual assets retained, R8 system inset code retained.
+- Five Chromium test suites pass, including link-free and existing link handoff, cloud prompt, schedule navigation, strict shared URL rejection, migration, and 4 mobile widths. Native bridge mocked; physical Android verification pending. APK debug signing remains.
+
 # R8 / 1.6.1 — Android safe-area fix
 - Physical-device screenshot of R7 showed the title under the Android status bar and content under the gesture area.
 - Apply system bar, display cutout and keyboard insets to a dedicated parent FrameLayout; consume insets there. Request a fresh inset dispatch after attachment. Keep dark system surfaces and light system icons.
