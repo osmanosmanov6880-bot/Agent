@@ -2,7 +2,33 @@ package world.osmanx.agent;
 import android.Manifest;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.net.Uri;import android.os.*;import android.webkit.*;import android.widget.Toast;import android.view.View;import java.io.*;import java.nio.charset.StandardCharsets;import org.json.JSONObject;
 public class MainActivity extends Activity {
  private WebView web;private boolean pageReady=false;private int pendingAgent=-1;private String pendingShare="";private String exportText="";private static final int EXPORT=31,IMPORT=32;private static final String LOCAL="file:///android_asset/index.html";
- @Override public void onCreate(Bundle b){super.onCreate(b);readIntent(getIntent());ReminderReceiver.ensure(this);ReminderReceiver.restore(this);web=new WebView(this);web.setBackgroundColor(0xff080a0c);if(Build.VERSION.SDK_INT>=35){web.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets s=in.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.ime());v.setPadding(s.left,s.top,s.right,s.bottom);return in;});}setContentView(web);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setBlockNetworkLoads(true);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);web.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView w,String u){if(LOCAL.equals(u)){pageReady=true;openPending();}}@Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !LOCAL.equals(r.getUrl().toString());}@Override public boolean shouldOverrideUrlLoading(WebView w,String u){return !LOCAL.equals(u);}});web.setWebChromeClient(new WebChromeClient());web.addJavascriptInterface(new Bridge(),"OSMANXNative");web.loadUrl(LOCAL);}
+ @Override public void onCreate(Bundle b){super.onCreate(b);readIntent(getIntent());ReminderReceiver.ensure(this);ReminderReceiver.restore(this);web=new WebView(this);web.setBackgroundColor(0xff080a0c);installSafeContent();WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setBlockNetworkLoads(true);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);web.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView w,String u){if(LOCAL.equals(u)){pageReady=true;openPending();}}@Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !LOCAL.equals(r.getUrl().toString());}@Override public boolean shouldOverrideUrlLoading(WebView w,String u){return !LOCAL.equals(u);}});web.setWebChromeClient(new WebChromeClient());web.addJavascriptInterface(new Bridge(),"OSMANXNative");web.loadUrl(LOCAL);}
+ /**
+  * Apply system insets to a real parent layout, not to WebView's own padding.
+  * The WebView viewport is physically measured inside the safe content area.
+  */
+ private void installSafeContent(){
+  android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+  root.setBackgroundColor(0xff080a0c);
+  root.setClipToPadding(true);
+  root.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));
+  if(Build.VERSION.SDK_INT>=30){
+   getWindow().setDecorFitsSystemWindows(false);
+   root.setOnApplyWindowInsetsListener((v,in)->{
+    android.graphics.Insets safe=in.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout()|android.view.WindowInsets.Type.ime());
+    if(v.getPaddingLeft()!=safe.left||v.getPaddingTop()!=safe.top||v.getPaddingRight()!=safe.right||v.getPaddingBottom()!=safe.bottom){
+     v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+    }
+    return android.view.WindowInsets.CONSUMED;
+   });
+  }
+  setContentView(root);
+  if(Build.VERSION.SDK_INT>=30){
+   android.view.WindowInsetsController controller=getWindow().getInsetsController();
+   if(controller!=null)controller.setSystemBarsAppearance(0,android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+   root.post(root::requestApplyInsets);
+  }
+ }
  private void readIntent(Intent i){pendingAgent=i.getIntExtra("agent",-1);pendingShare="";if(Intent.ACTION_SEND.equals(i.getAction())&&"text/plain".equals(i.getType())){String text=i.getStringExtra(Intent.EXTRA_TEXT);if(text!=null&&text.length()<=16000)pendingShare=text;}}
  private void openPending(){if(!pageReady)return;if(!pendingShare.isEmpty()){String value=pendingShare;pendingShare="";pendingAgent=-1;web.evaluateJavascript("window.OSMANXShareChat && window.OSMANXShareChat("+JSONObject.quote(value)+")",null);return;}if(pendingAgent>0){int id=pendingAgent;pendingAgent=-1;web.evaluateJavascript("window.OSMANXOpenAgent && window.OSMANXOpenAgent("+id+")",null);}}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);readIntent(i);openPending();}
