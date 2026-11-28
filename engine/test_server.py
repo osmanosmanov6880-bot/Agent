@@ -1,0 +1,43 @@
+import pathlib,tempfile,unittest,uuid
+from unittest.mock import patch
+import server
+
+class QueueTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        server.ROOT=pathlib.Path(self.tmp.name)
+        server.JOBS.clear()
+        server.initialize()
+        self.id=str(uuid.uuid4())
+        self.data=dict(id=self.id,prompt="Create index.html",rounds=2,interval=10)
+    def tearDown(self):self.tmp.cleanup()
+    def test_progress_and_stop(self):
+        self.assertEqual(server.create(self.data)["status"],"queued")
+        self.assertNotIn("prompt",server.create(self.data))
+        self.assertEqual(server.pick()["status"],"running")
+        self.assertIsNone(server.pick())
+        server.finish(self.id,"actual response")
+        self.assertEqual(server.JOBS[self.id]["completed"],1)
+        self.assertEqual(server.JOBS[self.id]["status"],"waiting")
+        self.assertIsNone(server.pick())
+        self.assertEqual(server.stop_job(self.id)["status"],"stopped")
+    def test_invalid_and_failure(self):
+        with self.assertRaises(ValueError):server.create(dict(self.data,interval=0))
+        server.create(self.data);server.pick()
+        with self.assertRaises(ValueError):server.create(dict(self.data,prompt="different"))
+        server.finish(self.id,error="CLI failed")
+        self.assertEqual(server.JOBS[self.id]["status"],"failed")
+        self.assertEqual(server.JOBS[self.id]["completed"],0)
+    def test_restart_does_not_invent_completion(self):
+        server.create(self.data);server.pick();server.JOBS.clear();server.initialize()
+        self.assertEqual(server.JOBS[self.id]["status"],"failed")
+    def test_real_cli_required(self):
+        with patch.object(server,"login_ok",return_value=False):
+            with self.assertRaises(RuntimeError):server.execute(self.data)
+    def test_second_round(self):
+        server.create(self.data);server.pick();server.finish(self.id,"one")
+        server.JOBS[self.id]["due"]=0
+        server.pick();server.finish(self.id,"two")
+        self.assertEqual(server.JOBS[self.id]["completed"],2)
+        self.assertEqual(server.JOBS[self.id]["status"],"completed")
+if __name__=="__main__":unittest.main()

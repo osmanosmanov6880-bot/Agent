@@ -11,7 +11,17 @@ public class MainActivity extends Activity {
   android.widget.FrameLayout root=new android.widget.FrameLayout(this);
   root.setBackgroundColor(0xff080a0c);
   root.setClipToPadding(true);
-  root.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));
+  android.widget.LinearLayout column=new android.widget.LinearLayout(this);
+  column.setOrientation(android.widget.LinearLayout.VERTICAL);
+  root.addView(column,new android.widget.FrameLayout.LayoutParams(-1,-1));
+  android.widget.Button engine=new android.widget.Button(this);
+  engine.setText("ИИ-движок • подключение и запуск");
+  engine.setTextColor(0xffe8c580);
+  engine.setBackgroundColor(0xff17191b);
+  engine.setAllCaps(false);
+  engine.setOnClickListener(v->web.evaluateJavascript("localStorage.getItem('osmanx.agent.v1')", value->new EnginePanel(this).show(value)));
+  column.addView(engine,new android.widget.LinearLayout.LayoutParams(-1,-2));
+  column.addView(web,new android.widget.LinearLayout.LayoutParams(-1,0,1));
   if(Build.VERSION.SDK_INT>=30){
    getWindow().setDecorFitsSystemWindows(false);
    root.setOnApplyWindowInsetsListener((v,in)->{
