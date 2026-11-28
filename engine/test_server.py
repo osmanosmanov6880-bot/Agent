@@ -59,4 +59,25 @@ class QueueTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(base64.b64decode(server.export_job(self.id)["zip"]))) as z:
             self.assertEqual(z.read("project/index.html"),b"actual")
             self.assertNotIn("project/.env",z.namelist())
+    def test_http_auth_and_job_history(self):
+        import json,threading,urllib.request,urllib.error
+        token="t"*32
+        with patch.object(server,"TOKEN",token),patch.object(server,"login_ok",return_value=True):
+            http=server.ThreadingHTTPServer(("127.0.0.1",0),server.Handler)
+            t=threading.Thread(target=http.serve_forever,daemon=True);t.start()
+            root="http://127.0.0.1:"+str(http.server_port)
+            def request(path,data=None,auth=True):
+                headers={"Authorization":"Bearer "+token} if auth else {}
+                if data is not None:headers["Content-Type"]="application/json"
+                req=urllib.request.Request(root+path,headers=headers,data=json.dumps(data).encode() if data is not None else None)
+                with urllib.request.urlopen(req,timeout=5) as r:return json.loads(r.read())
+            try:
+                with self.assertRaises(urllib.error.HTTPError) as e:request("/v1/jobs",auth=False)
+                self.assertEqual(e.exception.code,401)
+                self.assertTrue(request("/v1/health")["chatgpt_login"])
+                self.assertEqual(request("/v1/jobs",self.data)["status"],"queued")
+                self.assertEqual(request("/v1/jobs")["metrics"]["total"],1)
+                self.assertEqual(request("/v1/jobs/"+self.id)["id"],self.id)
+                self.assertEqual(request("/v1/jobs/"+self.id+"/stop",{})["status"],"stopped")
+            finally:http.shutdown();http.server_close();t.join(timeout=5)
 if __name__=="__main__":unittest.main()

@@ -40,6 +40,17 @@ jobs:
         run: |
           python3 -c "import re,pathlib; pathlib.Path('/tmp/hq.js').write_text(re.findall(r'<script>(.*?)</script>',pathlib.Path('app/src/main/assets/studio.html').read_text(),re.S)[0])"
           node --check /tmp/hq.js
+      - name: Browser test and render actual HQ (mock transport only)
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/osmanx-ui" playwright@1.56.1
+          node "$RUNNER_TEMP/osmanx-ui/node_modules/playwright/cli.js" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/osmanx-ui/node_modules" node engine/ui_test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: OSMANX-HQ-R12-browser-render
+          path: test-results/
+          if-no-files-found: ignore
       - name: Build and lint APK
         run: gradle :app:assembleDebug :app:lintDebug --no-daemon
       - name: Verify and package APK

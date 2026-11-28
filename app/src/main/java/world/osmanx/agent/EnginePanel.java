@@ -153,6 +153,7 @@ final class EnginePanel {
             });
         }catch(Exception e){busy=false;emit("engineReply",failure(action,e.getMessage()));}
     }
+    void dismiss(){if(dialog!=null&&dialog.isShowing())dialog.dismiss();}
     void saveExport(int result,Intent data){
         byte[] zip=pendingZip;pendingZip=null;if(result!=Activity.RESULT_OK||data==null||data.getData()==null||zip==null)return;
         Uri uri=data.getData();

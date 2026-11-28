@@ -62,12 +62,13 @@ def public(j):
 def list_jobs():
     with LOCK:
         records=[]
-        for j in reversed(list(JOBS.values())):
+        all_jobs=list(JOBS.values())
+        for j in reversed(all_jobs[-200:]):
             p=public(j)
             p.pop("result",None)
             p.pop("error",None)
             records.append(p)
-        return {"jobs":records}
+        return {"jobs":records,"metrics":{"total":len(all_jobs),"active":sum(j["status"] in ("queued","running","waiting") for j in all_jobs),"completed":sum(j["status"]=="completed" for j in all_jobs),"iterations":sum(j["completed"] for j in all_jobs)}}
 
 def export_job(i):
     with LOCK:
