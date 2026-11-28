@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
   column.setOrientation(android.widget.LinearLayout.VERTICAL);
   root.addView(column,new android.widget.FrameLayout.LayoutParams(-1,-1));
   android.widget.Button engine=new android.widget.Button(this);
-  engine.setText("ИИ-движок • подключение и запуск");
+  engine.setText("OSMANX STUDIO  /  Начать разработку");
   engine.setTextColor(0xffe8c580);
   engine.setBackgroundColor(0xff17191b);
   engine.setAllCaps(false);
