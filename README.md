@@ -1,2 +1,3 @@
-# OSMANX AUTO AGENT R11
-Android manager with existing local chat/reminder features and a separate Royal Midnight Studio panel with automatic prompt and OSMANX Signature connecting via HTTPS to an owner-operated Codex CLI worker. See [engine setup](engine/README.md). No automatic messaging in ordinary ChatGPT conversations; the cloud schedule UI remains independent. Real Codex login, HTTPS deployment, physical Android verification and actual task execution are required before claiming an operational connection. Debug APK, export old data before changing signatures.
+# OSMANX — GLOBAL COMMAND HEADQUARTERS R12
+
+Royal Midnight responsive HQ (bundled HTML/CSS/SVG, no generated photo) with actual worker-backed jobs, history, iteration status, automatic project prompt, archive export, factory scheduling and official ChatGPT schedule handoff. [Engine setup](engine/README.md). R12 requires the updated owner-operated worker. The browser preview does not run Codex. No direct access to existing ChatGPT conversations; cloud tasks run independently. Debug APK; device and real-account tests are required.

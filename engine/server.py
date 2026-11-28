@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Private, owner-operated Codex runner. Bind loopback; expose only via authenticated HTTPS."""
+import base64
+import io
+import zipfile
 import hashlib
 import hmac
 import json
@@ -46,7 +49,59 @@ def initialize():
     atomic()
 
 def public(j):
-    return {k:v for k,v in j.items() if k != "prompt"}
+    out={k:v for k,v in j.items() if k != "prompt"}
+    out["title"]=(j.get("prompt","").splitlines() or ["Проект"])[0][:100].removeprefix("Задача: ").strip()
+    work=ROOT/"work"/j["id"]
+    def exists(name):
+        p=work/name
+        return not work.is_symlink() and not p.is_symlink() and p.is_file()
+    out["brief_exists"]=exists("OSMANX_BRIEF.md")
+    out["report_exists"]=exists("TEST_REPORT.md")
+    return out
+
+def list_jobs():
+    with LOCK:
+        records=[]
+        for j in reversed(list(JOBS.values())):
+            p=public(j)
+            p.pop("result",None)
+            p.pop("error",None)
+            records.append(p)
+        return {"jobs":records}
+
+def export_job(i):
+    with LOCK:
+        j=JOBS[i]
+        if j["status"] not in ("completed","failed","stopped"):
+            raise ValueError("Job still active")
+        report=j.get("result","")
+        err=j.get("error","")
+    work=ROOT/"work"/i
+    if not work.is_dir() or work.is_symlink():
+        raise ValueError("No project workspace")
+    sink=io.BytesIO()
+    count=0
+    total=0
+    excluded={".git","node_modules","__pycache__",".venv","venv",".cache",".codex",".ssh"}
+    with zipfile.ZipFile(sink,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+        z.writestr("OSMANX_EXECUTION_REPORT.txt",report+"\n"+err)
+        for root,dirs,names in os.walk(work,followlinks=False):
+            dirs[:]=[d for d in dirs if d not in excluded and not d.startswith(".") and not (pathlib.Path(root)/d).is_symlink()]
+            for name in names:
+                p=pathlib.Path(root)/name
+                lower=name.lower()
+                if name.startswith(".") or p.is_symlink() or not p.is_file() or lower.endswith((".pem",".key",".p12",".pfx",".keystore",".jks")) or lower in ("auth.json","credentials.json","secrets.json") or lower.startswith("id_rsa"):
+                    continue
+                with p.open("rb") as f:
+                    data=f.read(2_000_001)
+                total+=len(data);count+=1
+                if len(data)>2_000_000 or total>20_000_000 or count>500:
+                    raise ValueError("Archive exceeds export limits")
+                z.writestr("project/"+p.relative_to(work).as_posix(),data)
+    raw=sink.getvalue()
+    if len(raw)>5_000_000:
+        raise ValueError("Archive exceeds 5 MB")
+    return {"id":i,"zip":base64.b64encode(raw).decode("ascii")}
 
 def create(data):
     if not isinstance(data,dict): raise ValueError("JSON object required")
@@ -92,7 +147,7 @@ def execute(j):
             "Не выдавай неподтвержденные результаты за готовые. Верни отчет на русском. "
             "Итерация "+str(j["completed"]+1)+" из "+str(j["rounds"])+".\n"
             "На последующих итерациях продолжай с файлов текущей папки, не начинай заново.\n"
-            "Для сайтов и приложений применяй OSMANX Signature: самостоятельно составь и сохрани рабочий промт OSMANX_BRIEF.md, выбери индивидуальную художественную концепцию, функциональную изюминку с пользой для клиента, полноценную навигацию, мобильную адаптацию, доступность и прямую премиальную типографику. Не используй одинаковые шаблоны; проверь реальную сборку и интерфейс, перечисли тесты и ограничения. В отчёте объясни изюминку и укажи путь к промту и результату. Если нет инструментов, не утверждай, что тесты прошли.\n\n"+j["prompt"])
+            "Для сайтов и приложений применяй OSMANX Signature: самостоятельно составь и сохрани рабочий промт OSMANX_BRIEF.md, выбери индивидуальную художественную концепцию, функциональную изюминку с пользой для клиента, полноценную навигацию, мобильную адаптацию, доступность и прямую премиальную типографику. Не используй одинаковые шаблоны; проверь реальную сборку и интерфейс, перечисли тесты и ограничения, сохрани фактические команды и результаты в TEST_REPORT.md. В отчёте объясни изюминку и укажи путь к промту и результату. Если нет инструментов, не утверждай, что тесты прошли.\n\n"+j["prompt"])
     # Shell=False and workspace-write; do not use --dangerously-bypass-approvals-and-sandbox.
     args=["codex","exec","--skip-git-repo-check","--sandbox","workspace-write","--output-last-message",str(output),"-"]
     with open(os.devnull,"wb") as sink:
@@ -132,6 +187,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.auth():return self.respond(401,{"error":"Unauthorized"})
         if self.path=="/v1/health":return self.respond(200,{"chatgpt_login":login_ok()})
+        if self.path=="/v1/jobs":return self.respond(200,list_jobs())
+        exp=re.fullmatch(r"/v1/jobs/("+ID.pattern+r")/export",self.path)
+        if exp:
+            try:return self.respond(200,export_job(exp[1]))
+            except KeyError:return self.respond(404,{"error":"Job not found"})
+            except (ValueError,OSError):return self.respond(400,{"error":"Archive unavailable or exceeds limits"})
         m=re.fullmatch(r"/v1/jobs/("+ID.pattern+r")",self.path)
         if not m:return self.respond(404,{"error":"Not found"})
         with LOCK:j=public(JOBS[m[1]]) if m[1] in JOBS else None

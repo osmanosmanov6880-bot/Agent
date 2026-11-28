@@ -40,4 +40,23 @@ class QueueTests(unittest.TestCase):
         server.pick();server.finish(self.id,"two")
         self.assertEqual(server.JOBS[self.id]["completed"],2)
         self.assertEqual(server.JOBS[self.id]["status"],"completed")
+    def test_archive_and_history(self):
+        import io,base64,zipfile
+        server.create(self.data);server.pick()
+        work=server.ROOT/"work"/self.id;work.mkdir()
+        (work/"index.html").write_text("actual")
+        (work/"OSMANX_BRIEF.md").write_text("brief")
+        (work/"TEST_REPORT.md").write_text("not a pass claim")
+        (work/".env").write_text("secret")
+        with self.assertRaises(ValueError):server.export_job(self.id)
+        server.finish(self.id,"done")
+        server.stop_job(self.id)
+        rec=server.list_jobs()["jobs"][0]
+        self.assertTrue(rec["brief_exists"])
+        self.assertTrue(rec["report_exists"])
+        self.assertNotIn("prompt",rec)
+        self.assertNotIn("result",rec)
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(server.export_job(self.id)["zip"]))) as z:
+            self.assertEqual(z.read("project/index.html"),b"actual")
+            self.assertNotIn("project/.env",z.namelist())
 if __name__=="__main__":unittest.main()

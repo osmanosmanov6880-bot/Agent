@@ -13,3 +13,6 @@ The worker uses a single queue and persistent local state. A new job gets an iso
 
 ## Studio R11
 Type a short idea or select a saved agent. The local UI composes a structured instruction; Codex is instructed to write and apply the full project-specific brief in OSMANX_BRIEF.md. The native bridge validates HTTPS, checks real login and requests, and shows server-reported job state. The browser preview does not execute jobs. Start with one iteration; production-quality design and functional tests require review. The screen tracks one active job; stop prevents later rounds, not the current process.
+
+## R12 Command HQ
+The main screen opens the actual HQ; Android reads authenticated job history, status, brief/report existence and exports bounded ZIP archives via the Android document picker. Export excludes hidden files, known credential filenames, key files and dependency caches; review output before sharing. The limit is 500 files, 2 MB per file, 20 MB uncompressed and 5 MB compressed. Larger projects remain on the server. Status counters reflect this worker only, not ChatGPT cloud tasks. The cloud task button opens official schedules, and the old local reminder manager is available in settings. Redeploy the R12 worker to use history/export endpoints. Real CLI login, deployment and physical-device verification remain required.
